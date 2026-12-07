@@ -1,0 +1,14 @@
+# 编译产物与临时文件
+dist/
+assets/*.ico
+tests/*.exe
+*.tmp
+*.log
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 本地敏感配置（切勿提交）
+config.xml
+*.secret
