@@ -72,8 +72,10 @@ if (-not (Test-Path $Csc)) {
 }
 
 $Sources = @(
+    (Join-Path $Root 'src\AssemblyInfo.cs'),
     (Join-Path $Root 'src\AppConfig.cs'),
     (Join-Path $Root 'src\DrComClient.cs'),
+    (Join-Path $Root 'src\UpdateChecker.cs'),
     (Join-Path $Root 'src\ModernControls.cs'),
     (Join-Path $Root 'src\MainForm.cs'),
     (Join-Path $Root 'src\Program.cs')

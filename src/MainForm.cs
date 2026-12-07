@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Net.NetworkInformation;
 using System.Threading;
@@ -71,11 +72,15 @@ namespace CampusAutoLogin
         private DateTimePicker _dtpScheduleTime;
         private ToggleSwitch _swStartup;
 
-        // 日志区
+        // 日志区与底部栏
         private CardPanel _logCard;
         private TextBox _txtLog;
         private LinkLabel _lnkClearLog;
         private LinkLabel _lnkHideToTray;
+        private Panel _footerPanel;
+        private LinkLabel _lnkCheckUpdate;
+        private LinkLabel _lnkAbout;
+        private bool _checkingUpdate;
 
         // 托盘与定时器
         private NotifyIcon _trayIcon;
@@ -417,7 +422,44 @@ namespace CampusAutoLogin
             _txtLog.Size = new Size(contentWidth - 24, 84);
             _logCard.Controls.Add(_txtLog);
 
-            ClientSize = new Size(ClientSize.Width, _logCard.Bottom + 14);
+            // 5. 底部小字栏（左侧版本，右侧“检查更新”与“关于”）
+            _footerPanel = new Panel();
+            _footerPanel.BackColor = ThemeColors.PageBg;
+            _footerPanel.Location = new Point(margin, _logCard.Bottom + 6);
+            _footerPanel.Size = new Size(contentWidth, 22);
+            Controls.Add(_footerPanel);
+
+            Label lblVer = new Label();
+            lblVer.Text = "v" + AppInfo.CurrentVersion + " · GUAT";
+            lblVer.Font = new Font("Microsoft YaHei UI", 8f);
+            lblVer.ForeColor = Color.FromArgb(148, 163, 184);
+            lblVer.AutoSize = true;
+            lblVer.Location = new Point(2, 3);
+            _footerPanel.Controls.Add(lblVer);
+
+            _lnkAbout = new LinkLabel();
+            _lnkAbout.Text = "关于";
+            _lnkAbout.Font = new Font("Microsoft YaHei UI", 8.2f);
+            _lnkAbout.LinkColor = ThemeColors.TextSecondary;
+            _lnkAbout.ActiveLinkColor = ThemeColors.Primary;
+            _lnkAbout.LinkBehavior = LinkBehavior.HoverUnderline;
+            _lnkAbout.AutoSize = true;
+            _lnkAbout.Location = new Point(contentWidth - 30, 3);
+            _lnkAbout.Click += delegate { ShowAboutDialog(); };
+            _footerPanel.Controls.Add(_lnkAbout);
+
+            _lnkCheckUpdate = new LinkLabel();
+            _lnkCheckUpdate.Text = "检查更新";
+            _lnkCheckUpdate.Font = new Font("Microsoft YaHei UI", 8.2f);
+            _lnkCheckUpdate.LinkColor = ThemeColors.TextSecondary;
+            _lnkCheckUpdate.ActiveLinkColor = ThemeColors.Primary;
+            _lnkCheckUpdate.LinkBehavior = LinkBehavior.HoverUnderline;
+            _lnkCheckUpdate.AutoSize = true;
+            _lnkCheckUpdate.Location = new Point(contentWidth - 96, 3);
+            _lnkCheckUpdate.Click += delegate { var _ = CheckForUpdatesAsync(); };
+            _footerPanel.Controls.Add(_lnkCheckUpdate);
+
+            ClientSize = new Size(ClientSize.Width, _footerPanel.Bottom + 8);
         }
 
         private ToggleSwitch AddToggleRow(CardPanel card, int top, string title, string desc, Control middleControl)
@@ -470,7 +512,11 @@ namespace CampusAutoLogin
 
             _toggleCard.Top = _accountCard.Bottom + S(12);
             _logCard.Top = _toggleCard.Bottom + S(12);
-            ClientSize = new Size(ClientSize.Width, _logCard.Bottom + S(14));
+            _footerPanel.Top = _logCard.Bottom + S(6);
+            // 始终保持两个小字按钮紧贴右下角且不重叠
+            _lnkAbout.Left = _footerPanel.Width - _lnkAbout.Width;
+            _lnkCheckUpdate.Left = _lnkAbout.Left - _lnkCheckUpdate.Width - S(12);
+            ClientSize = new Size(ClientSize.Width, _footerPanel.Bottom + S(8));
 
             UpdateCredentialStatusSummary();
             if (expand)
@@ -933,6 +979,165 @@ namespace CampusAutoLogin
             ShowInTaskbar = true;
             WindowState = FormWindowState.Normal;
             Activate();
+        }
+
+        private void OpenExternalUrl(string url)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("无法自动打开浏览器，请手动访问：\n" + url + "\n\n错误信息：" + ex.Message,
+                    "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void ShowAboutDialog()
+        {
+            using (Form dlg = new Form())
+            {
+                dlg.SuspendLayout();
+                dlg.Text = "关于 " + AppInfo.AppName;
+                dlg.Font = new Font("Microsoft YaHei UI", 9f);
+                dlg.BackColor = Color.White;
+                dlg.ForeColor = ThemeColors.TextPrimary;
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ClientSize = new Size(390, 284);
+                dlg.Icon = _appIcon;
+
+                PictureBox pic = new PictureBox();
+                pic.Size = new Size(40, 40);
+                pic.Location = new Point(20, 18);
+                pic.SizeMode = PictureBoxSizeMode.StretchImage;
+                pic.Image = _appIcon.ToBitmap();
+                dlg.Controls.Add(pic);
+
+                Label lblName = new Label();
+                lblName.Text = AppInfo.AppName + " (" + AppInfo.EnglishName + ")";
+                lblName.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
+                lblName.AutoSize = true;
+                lblName.Location = new Point(70, 18);
+                dlg.Controls.Add(lblName);
+
+                Label lblVersion = new Label();
+                lblVersion.Text = "版本 v" + AppInfo.CurrentVersion + "  ·  MIT License";
+                lblVersion.Font = new Font("Microsoft YaHei UI", 8.5f);
+                lblVersion.ForeColor = ThemeColors.TextSecondary;
+                lblVersion.AutoSize = true;
+                lblVersion.Location = new Point(70, 42);
+                dlg.Controls.Add(lblVersion);
+
+                Panel sep = new Panel();
+                sep.BackColor = ThemeColors.CardBorder;
+                sep.Location = new Point(20, 72);
+                sep.Size = new Size(350, 1);
+                dlg.Controls.Add(sep);
+
+                Label lblDesc = new Label();
+                lblDesc.Text = "专为 " + AppInfo.SchoolName + " 校园网环境打造的轻量级 Windows 自动登录工具。\n\n" +
+                    "• 单文件零依赖，支持五大运营商快速切换\n" +
+                    "• 支持启动/连网自动登录、断线重连、定时登录与开机静默自启\n" +
+                    "• 密码经 Windows DPAPI 本机加密保存，不上传任何数据";
+                lblDesc.Font = new Font("Microsoft YaHei UI", 8.8f);
+                lblDesc.ForeColor = ThemeColors.TextPrimary;
+                lblDesc.Location = new Point(20, 84);
+                lblDesc.Size = new Size(350, 102);
+                dlg.Controls.Add(lblDesc);
+
+                Label lblRepoTitle = new Label();
+                lblRepoTitle.Text = "GitHub 开源仓库：";
+                lblRepoTitle.Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
+                lblRepoTitle.ForeColor = ThemeColors.TextSecondary;
+                lblRepoTitle.AutoSize = true;
+                lblRepoTitle.Location = new Point(20, 192);
+                dlg.Controls.Add(lblRepoTitle);
+
+                LinkLabel lnkRepo = new LinkLabel();
+                lnkRepo.Text = AppInfo.RepoUrl;
+                lnkRepo.Font = new Font("Microsoft YaHei UI", 8.8f);
+                lnkRepo.LinkColor = ThemeColors.Primary;
+                lnkRepo.ActiveLinkColor = ThemeColors.PrimaryHover;
+                lnkRepo.LinkBehavior = LinkBehavior.HoverUnderline;
+                lnkRepo.AutoSize = true;
+                lnkRepo.Location = new Point(20, 212);
+                lnkRepo.Click += delegate { OpenExternalUrl(AppInfo.RepoUrl); };
+                dlg.Controls.Add(lnkRepo);
+
+                RoundedButton btnClose = new RoundedButton();
+                btnClose.Text = "关闭";
+                btnClose.Variant = ButtonVariant.Secondary;
+                btnClose.Font = new Font("Microsoft YaHei UI", 8.8f);
+                btnClose.Size = new Size(84, 30);
+                btnClose.Location = new Point(286, 240);
+                btnClose.Click += delegate { dlg.Close(); };
+                dlg.Controls.Add(btnClose);
+
+                dlg.AcceptButton = btnClose;
+                dlg.CancelButton = btnClose;
+                dlg.AutoScaleDimensions = new SizeF(96F, 96F);
+                dlg.AutoScaleMode = AutoScaleMode.Dpi;
+                dlg.ResumeLayout(false);
+                dlg.PerformLayout();
+
+                dlg.ShowDialog(this);
+            }
+        }
+
+        private async Task CheckForUpdatesAsync()
+        {
+            if (_checkingUpdate) return;
+            _checkingUpdate = true;
+            _lnkCheckUpdate.Enabled = false;
+            _lnkCheckUpdate.Text = "检查中...";
+            _lnkCheckUpdate.Left = _lnkAbout.Left - _lnkCheckUpdate.Width - S(12);
+            AppendLog("正在连接 GitHub 检查最新版本...");
+
+            try
+            {
+                UpdateCheckResult res = await UpdateChecker.CheckLatestAsync(CancellationToken.None);
+                AppendLog("更新检查：" + res.Message);
+
+                if (res.Success && res.HasUpdate)
+                {
+                    DialogResult dr = MessageBox.Show(
+                        res.Message + "\n\n是否立即打开 GitHub Release 页面下载最新版本？",
+                        "发现新版本",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Information);
+                    if (dr == DialogResult.Yes)
+                    {
+                        OpenExternalUrl(res.ReleaseUrl);
+                    }
+                }
+                else if (res.Success)
+                {
+                    MessageBox.Show(res.Message, "检查更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else
+                {
+                    DialogResult dr = MessageBox.Show(
+                        res.Message + "\n\n是否直接打开 GitHub Releases 页面手动查看？",
+                        "检查更新",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning);
+                    if (dr == DialogResult.Yes)
+                    {
+                        OpenExternalUrl(AppInfo.ReleasesUrl);
+                    }
+                }
+            }
+            finally
+            {
+                _checkingUpdate = false;
+                _lnkCheckUpdate.Text = "检查更新";
+                _lnkCheckUpdate.Enabled = true;
+                _lnkCheckUpdate.Left = _lnkAbout.Left - _lnkCheckUpdate.Width - S(12);
+            }
         }
 
         private void HideToTray()

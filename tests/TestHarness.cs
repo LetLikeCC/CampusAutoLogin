@@ -92,6 +92,21 @@ namespace CampusAutoLogin
 
             StatusResult st2 = await client.CheckStatusAsync(cfg, CancellationToken.None);
             Assert(st2.State == PortalState.Offline, "State after logout should be Offline");
+
+            // 4. 测试版本更新解析与比较逻辑
+            Assert(UpdateChecker.IsNewerVersion("v1.2.0", "1.1.0"), "v1.2.0 should be newer than 1.1.0");
+            Assert(!UpdateChecker.IsNewerVersion("v1.1.0", "1.1.0"), "v1.1.0 should not be newer than 1.1.0");
+            Assert(!UpdateChecker.IsNewerVersion("v1.0.0", "1.1.0"), "v1.0.0 should not be newer than 1.1.0");
+
+            UpdateCheckResult u1 = UpdateChecker.ParseReleaseJson(
+                "{\"tag_name\":\"v1.2.0\",\"html_url\":\"https://github.com/LetLikeCC/CampusAutoLogin/releases/tag/v1.2.0\"}",
+                "1.1.0");
+            Assert(u1.Success && u1.HasUpdate && u1.LatestVersion == "v1.2.0", "Update parse (newer) failed");
+
+            UpdateCheckResult u2 = UpdateChecker.ParseReleaseJson(
+                "{\"tag_name\":\"v1.1.0\",\"html_url\":\"https://github.com/LetLikeCC/CampusAutoLogin/releases/tag/v1.1.0\"}",
+                "1.1.0");
+            Assert(u2.Success && !u2.HasUpdate, "Update parse (same) failed");
         }
     }
 }
