@@ -1,9 +1,12 @@
 # 编译产物与临时文件
 dist/
+macos/dist/
 assets/*.ico
 tests/*.exe
+macos/tests/TestHarness
 *.tmp
 *.log
+.DS_Store
 
 # Python 缓存
 __pycache__/
@@ -11,4 +14,5 @@ __pycache__/
 
 # 本地敏感配置（切勿提交）
 config.xml
+config.json
 *.secret

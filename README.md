@@ -1,15 +1,17 @@
 # CampusAutoLogin（桂航校园网自动登录工具）
 
-专为 **桂林航天工业学院（Guilin University Of Aerospace Technology，简写 GUAT）** 校园网环境打造的 Windows 轻量级自动登录工具。
+专为 **桂林航天工业学院（Guilin University Of Aerospace Technology，简写 GUAT）** 校园网环境打造的 **Windows + macOS** 轻量级原生自动登录工具。
 
-- **面向小白设计**：单个原生 `.exe` 文件（约 65 KB），无需安装 Python 或任何运行库，Windows 10 / 11 双击即用。
+- **面向小白设计**：Windows 单文件原生 `.exe`（约 75 KB）、macOS Universal 双架构 `.app`（约 627 KB，同时支持 M 系列芯片与 Intel Mac，兼容 macOS 12 ～ macOS 27+），零依赖、开箱即用。
 - **专校专用**：内置桂航校园网 Dr.COM 认证门户（`10.1.2.3`）与本校五大运营商参数，打开只需填一次学号密码、选好运营商即可长期使用。
 
 > **适用范围说明**：本项目仅针对 **桂林航天工业学院（GUAT）** 校园网认证环境开发与适配，其他高校因认证网关地址与协议字段不同，无法保证直接通用。
 
 ## 下载与快速上手（只需 3 步）
 
-1. 前往本仓库右侧的 **[Releases](https://github.com/LetLikeCC/CampusAutoLogin/releases)** 页面，下载最新版的 `CampusAutoLogin.exe` 并双击运行（无需安装，无需管理员权限）。
+1. 前往本仓库右侧的 **[Releases](https://github.com/LetLikeCC/CampusAutoLogin/releases)** 页面下载对应版本：
+   - **Windows 10 / 11**：下载 `CampusAutoLogin.exe` 双击运行（无需安装，无需管理员权限）。
+   - **macOS（M 系列 / Intel 通用，macOS 12 ～ 27+）**：下载 `CampusAutoLogin-macOS-universal.zip` 解压后把 `CampusAutoLogin.app` 拖入「应用程序」打开（首次若提示未验证，见 [macos/README.md](macos/README.md) 的一行放行说明）。
 2. 点击界面上的 **「填写登录信息」** 展开输入框，输入校园网学号和密码后点击 **「保存登录信息并收起」**（平时界面会自动保持简洁，仅显示 `已保存登录信息`）。
 3. 在 **「运营商」** 下拉框选择你办理的线路，点击 **「立即登录」** 即可完成联网。
 
@@ -45,13 +47,23 @@
 
 ## 从源码自行编译
 
-无需安装 Visual Studio，Windows 10 / 11 系统自带 `.NET Framework 4.x` 编译器，在项目根目录运行：
+### Windows 10 / 11
+无需安装 Visual Studio，系统自带 `.NET Framework 4.x` 编译器，在项目根目录运行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 如程序正在运行，请先右键桌面右下角托盘图标 → **退出程序** 后再编译。编译结果输出到 `dist\CampusAutoLogin.exe`。
+
+### macOS（Universal 通用版：Apple Silicon M 系列 + Intel，支持 macOS 12 ～ macOS 27+）
+仓库内置原生 **Swift + SwiftUI** 版本（见 [macos/README.md](macos/README.md)），在 Mac 上只需安装 Xcode Command Line Tools 后运行：
+
+```bash
+cd macos && chmod +x build.sh && ./build.sh
+```
+
+编译产物会输出到 `macos/dist/CampusAutoLogin.app` 及 `macos/dist/CampusAutoLogin-macOS-universal.zip`。
 
 ## 许可证
 
