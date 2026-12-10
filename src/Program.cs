@@ -7,9 +7,14 @@ namespace CampusAutoLogin
 {
     internal static class Program
     {
+#if DEBUG_DIAG
+        private const string MutexName = "Global\\CampusAutoLogin_Debug_SingleInstance_v1";
+        public static readonly int ShowMainWindowMessage = RegisterWindowMessage("CampusAutoLogin_Debug_ShowMainWindow_v1");
+#else
         private const string MutexName = "Global\\CampusAutoLogin_SingleInstance_v1";
-        private static readonly IntPtr HwndBroadcast = new IntPtr(0xffff);
         public static readonly int ShowMainWindowMessage = RegisterWindowMessage("CampusAutoLogin_ShowMainWindow_v1");
+#endif
+        private static readonly IntPtr HwndBroadcast = new IntPtr(0xffff);
 
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         private static extern int RegisterWindowMessage(string lpString);

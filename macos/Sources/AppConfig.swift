@@ -23,8 +23,8 @@ enum CampusOperator: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .campus: return "0"
         case .telecom: return "1"
-        case .mobile: return "2"
-        case .unicom: return "3"
+        case .unicom: return "2"
+        case .mobile: return "3"
         case .broadnet: return "4"
         }
     }
@@ -54,7 +54,7 @@ enum CampusOperator: String, CaseIterable, Codable, Identifiable {
 
 struct AppConfig: Codable {
     var username: String = ""
-    var operatorType: CampusOperator = .mobile
+    var operatorType: CampusOperator = .campus
 
     var autoLoginOnStartOrNetwork: Bool = true
     var autoReconnect: Bool = true

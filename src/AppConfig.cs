@@ -54,7 +54,7 @@ namespace CampusAutoLogin
             Username = "";
             EncryptedPassword = "";
             RememberPassword = true;
-            OperatorKey = "mobile";
+            OperatorKey = "campus";
 
             AutoLoginOnStartOrNetwork = true;
             AutoReconnect = true;
@@ -73,14 +73,14 @@ namespace CampusAutoLogin
             MkKey = "123456";
             R1 = "0";
             R2 = "";
-            R3 = "2";
-            R6 = "0";
+            R3 = "0";
+            R6 = "1";
             Para = "00";
             V6Ip = "";
-            TerminalType = "1";
+            TerminalType = "2";
             Lang = "zh-cn";
             JsVersion = "4.2.1";
-            Version = "4822";
+            Version = "1224";
 
             CheckIntervalSeconds = 60;
             RequestTimeoutSeconds = 8;
@@ -90,7 +90,7 @@ namespace CampusAutoLogin
         {
             if (string.IsNullOrWhiteSpace(operatorKey))
             {
-                operatorKey = "mobile";
+                operatorKey = "campus";
             }
 
             OperatorKey = operatorKey;
@@ -113,14 +113,14 @@ namespace CampusAutoLogin
                 TerminalType = "1";
                 Version = "4822";
             }
-            else if (operatorKey == "mobile")
+            else if (operatorKey == "unicom")
             {
                 R3 = "2";
                 R6 = "0";
                 TerminalType = "1";
                 Version = "4822";
             }
-            else if (operatorKey == "unicom")
+            else if (operatorKey == "mobile")
             {
                 R3 = "3";
                 R6 = "0";
@@ -136,11 +136,11 @@ namespace CampusAutoLogin
             }
             else
             {
-                OperatorKey = "mobile";
-                R3 = "2";
-                R6 = "0";
-                TerminalType = "1";
-                Version = "4822";
+                OperatorKey = "campus";
+                R3 = "0";
+                R6 = "1";
+                TerminalType = "2";
+                Version = "1224";
             }
         }
 

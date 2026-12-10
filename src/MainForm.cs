@@ -81,6 +81,13 @@ namespace CampusAutoLogin
         private LinkLabel _lnkCheckUpdate;
         private LinkLabel _lnkAbout;
         private bool _checkingUpdate;
+#if DEBUG_DIAG
+        private CardPanel _debugCard;
+        private RoundedButton _btnCollectDiag;
+        private RoundedButton _btnOpenLogFile;
+        private ComboBox _cmbDebugR3;
+        private TextBox _txtDebugSuffix;
+#endif
 
         // 托盘与定时器
         private NotifyIcon _trayIcon;
@@ -112,6 +119,11 @@ namespace CampusAutoLogin
             InitializeTray();
             InitializeTimersAndEvents();
 
+#if DEBUG_DIAG
+            DebugLog.EnsureInitialized();
+            AppendLog("【调试诊断版】详细日志将自动写入：" + DebugLog.LogFilePath);
+            AppendLog("提示：如联通无法登录，请先点“一键采集门户信息”，再试一次“立即登录”，然后点“打开日志文件”把日志发给开发者（密码已自动脱敏）");
+#endif
             AppendLog("程序已就绪（当前运营商：" + AppConfig.GetOperatorDisplayName(_config.OperatorKey) + "）");
         }
 
@@ -122,7 +134,11 @@ namespace CampusAutoLogin
 
         private void InitializeWindow()
         {
+#if DEBUG_DIAG
+            Text = "校园网自动登录 [调试诊断版]";
+#else
             Text = "校园网自动登录";
+#endif
             Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular);
             BackColor = ThemeColors.PageBg;
             ForeColor = ThemeColors.TextPrimary;
@@ -376,6 +392,81 @@ namespace CampusAutoLogin
 
             y += _toggleCard.Height + 12;
 
+#if DEBUG_DIAG
+            // 3.5 调试诊断专用卡片（仅 DEBUG_DIAG 编译版可见）
+            _debugCard = new CardPanel();
+            _debugCard.BackColor = Color.FromArgb(255, 251, 235);
+            _debugCard.Location = new Point(margin, y);
+            _debugCard.Size = new Size(contentWidth, 94);
+            Controls.Add(_debugCard);
+
+            Label lblDiagTitle = new Label();
+            lblDiagTitle.Text = "调试诊断（日志自动脱敏，不含密码）";
+            lblDiagTitle.Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
+            lblDiagTitle.ForeColor = ThemeColors.WarnText;
+            lblDiagTitle.AutoSize = true;
+            lblDiagTitle.Location = new Point(12, 8);
+            _debugCard.Controls.Add(lblDiagTitle);
+
+            int diagBtnW = (contentWidth - 24 - 8) / 2;
+            _btnCollectDiag = new RoundedButton();
+            _btnCollectDiag.Text = "一键采集门户信息";
+            _btnCollectDiag.Variant = ButtonVariant.Primary;
+            _btnCollectDiag.Font = new Font("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
+            _btnCollectDiag.Location = new Point(12, 28);
+            _btnCollectDiag.Size = new Size(diagBtnW, 28);
+            _btnCollectDiag.Click += delegate { var _ = RunPortalDiagnosticsAsync(); };
+            _debugCard.Controls.Add(_btnCollectDiag);
+
+            _btnOpenLogFile = new RoundedButton();
+            _btnOpenLogFile.Text = "打开日志文件";
+            _btnOpenLogFile.Variant = ButtonVariant.Secondary;
+            _btnOpenLogFile.Font = new Font("Microsoft YaHei UI", 8.5f);
+            _btnOpenLogFile.Location = new Point(12 + diagBtnW + 8, 28);
+            _btnOpenLogFile.Size = new Size(diagBtnW, 28);
+            _btnOpenLogFile.Click += delegate { OpenDebugLogInExplorer(); };
+            _debugCard.Controls.Add(_btnOpenLogFile);
+
+            Label lblDbgR3 = new Label();
+            lblDbgR3.Text = "临时R3";
+            lblDbgR3.Font = new Font("Microsoft YaHei UI", 8.2f);
+            lblDbgR3.ForeColor = ThemeColors.TextSecondary;
+            lblDbgR3.AutoSize = true;
+            lblDbgR3.Location = new Point(12, 66);
+            _debugCard.Controls.Add(lblDbgR3);
+
+            _cmbDebugR3 = new ComboBox();
+            _cmbDebugR3.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cmbDebugR3.Font = new Font("Microsoft YaHei UI", 8.2f);
+            _cmbDebugR3.Location = new Point(58, 62);
+            _cmbDebugR3.Size = new Size(106, 22);
+            _cmbDebugR3.Items.Add("默认(随运营商)");
+            _cmbDebugR3.Items.Add("0");
+            _cmbDebugR3.Items.Add("1");
+            _cmbDebugR3.Items.Add("2");
+            _cmbDebugR3.Items.Add("3");
+            _cmbDebugR3.Items.Add("4");
+            _cmbDebugR3.SelectedIndex = 0;
+            _debugCard.Controls.Add(_cmbDebugR3);
+
+            Label lblDbgSuf = new Label();
+            lblDbgSuf.Text = "临时后缀";
+            lblDbgSuf.Font = new Font("Microsoft YaHei UI", 8.2f);
+            lblDbgSuf.ForeColor = ThemeColors.TextSecondary;
+            lblDbgSuf.AutoSize = true;
+            lblDbgSuf.Location = new Point(174, 66);
+            _debugCard.Controls.Add(lblDbgSuf);
+
+            _txtDebugSuffix = new TextBox();
+            _txtDebugSuffix.Font = new Font("Microsoft YaHei UI", 8.2f);
+            _txtDebugSuffix.BorderStyle = BorderStyle.FixedSingle;
+            _txtDebugSuffix.Location = new Point(230, 63);
+            _txtDebugSuffix.Size = new Size(contentWidth - 242, 21);
+            _debugCard.Controls.Add(_txtDebugSuffix);
+
+            y += _debugCard.Height + 10;
+#endif
+
             // 4. 底部简洁运行日志卡片
             _logCard = new CardPanel();
             _logCard.Location = new Point(margin, y);
@@ -511,7 +602,12 @@ namespace CampusAutoLogin
             _accountCard.Height = _operatorAndActionPanel.Bottom + S(10);
 
             _toggleCard.Top = _accountCard.Bottom + S(12);
+#if DEBUG_DIAG
+            _debugCard.Top = _toggleCard.Bottom + S(10);
+            _logCard.Top = _debugCard.Bottom + S(10);
+#else
             _logCard.Top = _toggleCard.Bottom + S(12);
+#endif
             _footerPanel.Top = _logCard.Bottom + S(6);
             // 始终保持两个小字按钮紧贴右下角且不重叠
             _lnkAbout.Left = _footerPanel.Width - _lnkAbout.Width;
@@ -570,7 +666,7 @@ namespace CampusAutoLogin
                 _swStartup.Checked = _config.StartWithWindows;
 
                 int opIdx = Array.IndexOf(OperatorKeys, _config.OperatorKey);
-                _cmbOperator.SelectedIndex = opIdx >= 0 ? opIdx : 2;
+                _cmbOperator.SelectedIndex = opIdx >= 0 ? opIdx : 0;
             }
             finally
             {
@@ -592,7 +688,7 @@ namespace CampusAutoLogin
             _config.StartWithWindows = _swStartup.Checked;
 
             int idx = _cmbOperator.SelectedIndex;
-            string opKey = (idx >= 0 && idx < OperatorKeys.Length) ? OperatorKeys[idx] : "mobile";
+            string opKey = (idx >= 0 && idx < OperatorKeys.Length) ? OperatorKeys[idx] : "campus";
             _config.ApplyOperator(opKey);
 
             _config.Save();
@@ -844,11 +940,12 @@ namespace CampusAutoLogin
             SetBusy(true, "登录中...");
             try
             {
-                AppendLog(reason + "（" + AppConfig.GetOperatorDisplayName(_config.OperatorKey) + "）...");
-                ActionResult res = await _client.LoginAsync(_config, _txtPassword.Text, false, CancellationToken.None);
+                AppConfig effectiveConfig = BuildEffectiveLoginConfig();
+                AppendLog(reason + "（" + AppConfig.GetOperatorDisplayName(effectiveConfig.OperatorKey) + "，R3=" + effectiveConfig.R3 + "）...");
+                ActionResult res = await _client.LoginAsync(effectiveConfig, _txtPassword.Text, false, CancellationToken.None);
                 AppendLog(res.Message);
 
-                StatusResult st = await _client.CheckStatusAsync(_config, CancellationToken.None);
+                StatusResult st = await _client.CheckStatusAsync(effectiveConfig, CancellationToken.None);
                 ApplyStatusToUi(st);
                 _nextAutoCheckUtc = DateTime.UtcNow.AddSeconds(_config.CheckIntervalSeconds);
             }
@@ -964,6 +1061,7 @@ namespace CampusAutoLogin
                 return;
             }
             string line = string.Format("[{0}] {1}", DateTime.Now.ToString("HH:mm:ss"), message);
+            DebugLog.WriteLine("[UI] " + message);
             if (_txtLog.TextLength > 12000)
             {
                 _txtLog.Text = _txtLog.Text.Substring(_txtLog.TextLength - 6000);
@@ -972,6 +1070,84 @@ namespace CampusAutoLogin
             _txtLog.SelectionStart = _txtLog.TextLength;
             _txtLog.ScrollToCaret();
         }
+
+        private AppConfig BuildEffectiveLoginConfig()
+        {
+#if DEBUG_DIAG
+            AppConfig copy = new AppConfig();
+            copy.Username = _config.Username;
+            copy.PortalHost = _config.PortalHost;
+            copy.LoginPath = _config.LoginPath;
+            copy.StatusPath = _config.StatusPath;
+            copy.LogoutPath = _config.LogoutPath;
+            copy.Callback = _config.Callback;
+            copy.MkKey = _config.MkKey;
+            copy.Lang = _config.Lang;
+            copy.JsVersion = _config.JsVersion;
+            copy.V6Ip = _config.V6Ip;
+            copy.RequestTimeoutSeconds = _config.RequestTimeoutSeconds;
+            copy.ApplyOperator(_config.OperatorKey);
+
+            if (_cmbDebugR3 != null && _cmbDebugR3.SelectedIndex > 0)
+            {
+                copy.R3 = _cmbDebugR3.SelectedItem.ToString();
+                DebugLog.WriteLine("[DebugOverride] 临时覆盖 R3=" + copy.R3);
+            }
+            if (_txtDebugSuffix != null && !string.IsNullOrWhiteSpace(_txtDebugSuffix.Text))
+            {
+                copy.UserSuffix = _txtDebugSuffix.Text.Trim();
+                DebugLog.WriteLine("[DebugOverride] 临时覆盖账号后缀='" + copy.UserSuffix + "'");
+            }
+            return copy;
+#else
+            return _config;
+#endif
+        }
+
+#if DEBUG_DIAG
+        private async Task RunPortalDiagnosticsAsync()
+        {
+            if (!await _opLock.WaitAsync(0))
+            {
+                AppendLog("正在执行上一次操作，请稍候...");
+                return;
+            }
+            SetBusy(true, "采集中...");
+            _btnCollectDiag.Enabled = false;
+            try
+            {
+                SaveUiToConfig();
+                AppendLog("正在采集门户 10.1.2.3 页面与运营商参数定义，请稍候...");
+                string summary = await PortalDiagnostics.CollectPortalSnapshotAsync(_config, CancellationToken.None);
+                AppendLog(summary);
+                MessageBox.Show(
+                    summary + "\n\n日志文件位置：\n" + DebugLog.LogFilePath + "\n\n可点击“打开日志文件”直接把该文件发给开发者排查（密码已自动脱敏）。",
+                    "门户诊断采集完成",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            finally
+            {
+                _btnCollectDiag.Enabled = true;
+                SetBusy(false, null);
+                _opLock.Release();
+            }
+        }
+
+        private void OpenDebugLogInExplorer()
+        {
+            try
+            {
+                string logPath = DebugLog.LogFilePath;
+                Process.Start("explorer.exe", "/select,\"" + logPath + "\"");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("无法打开日志目录：" + ex.Message + "\n日志路径：" + DebugLog.LogFilePath,
+                    "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+#endif
 
         public void RestoreFromTray()
         {

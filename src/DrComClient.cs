@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -109,13 +110,20 @@ namespace CampusAutoLogin
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
             Exception caughtEx = null;
+            Stopwatch sw = Stopwatch.StartNew();
+            DebugLog.WriteLine("[CheckStatus] GET " + url);
             try
             {
                 using (HttpClient client = CreateHttpClient(config.RequestTimeoutSeconds))
                 {
                     HttpResponseMessage response = await client.GetAsync(url, ct).ConfigureAwait(false);
                     byte[] raw = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                    sw.Stop();
                     string body = DecodeResponseBytes(raw);
+                    string loc = response.Headers.Location != null ? response.Headers.Location.ToString() : "";
+                    DebugLog.WriteLine(string.Format("[CheckStatus] HTTP {0} ({1} ms) Location='{2}' Bytes={3}",
+                        (int)response.StatusCode, sw.ElapsedMilliseconds, loc, raw.Length));
+                    DebugLog.WriteBlock("CheckStatus_RAW", body);
 
                     string resultCode = ExtractGroup(ResultRegex, body);
                     res.Account = ExtractGroup(UidRegex, body);
@@ -124,6 +132,8 @@ namespace CampusAutoLogin
                     {
                         res.ClientIp = ExtractGroup(V4IpRegex, body);
                     }
+                    DebugLog.WriteLine(string.Format("[CheckStatus] Parsed result='{0}' uid='{1}' ip='{2}'",
+                        resultCode, res.Account, res.ClientIp));
 
                     if (resultCode == "1")
                     {
@@ -155,12 +165,16 @@ namespace CampusAutoLogin
             }
             catch (OperationCanceledException)
             {
+                sw.Stop();
+                DebugLog.WriteLine(string.Format("[CheckStatus] TIMEOUT ({0} ms)", sw.ElapsedMilliseconds));
                 res.State = PortalState.Unreachable;
                 res.Message = "连接认证服务器超时，请检查是否已连接校园网";
                 return res;
             }
             catch (Exception ex)
             {
+                sw.Stop();
+                DebugLog.WriteLine(string.Format("[CheckStatus] EXCEPTION ({0} ms): {1}", sw.ElapsedMilliseconds, ex.ToString()));
                 caughtEx = ex;
             }
 
@@ -193,6 +207,9 @@ namespace CampusAutoLogin
                     try
                     {
                         HttpResponseMessage resp = await client.GetAsync(probes[i], ct).ConfigureAwait(false);
+                        string loc = resp.Headers.Location != null ? resp.Headers.Location.ToString() : "";
+                        DebugLog.WriteLine(string.Format("[CaptiveProbe] {0} -> HTTP {1} Location='{2}'",
+                            probes[i], (int)resp.StatusCode, loc));
                         if (i == 0 && resp.StatusCode == HttpStatusCode.NoContent)
                         {
                             return true;
@@ -206,9 +223,9 @@ namespace CampusAutoLogin
                             }
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // 尝试下一个探针
+                        DebugLog.WriteLine(string.Format("[CaptiveProbe] {0} -> ERROR: {1}", probes[i], SimplifyError(ex)));
                     }
                 }
             }
@@ -239,18 +256,34 @@ namespace CampusAutoLogin
             }
 
             string url = BuildLoginUrl(config, loginUser, plainPassword);
+            DebugLog.WriteSection("LOGIN ATTEMPT");
+            DebugLog.WriteLine(string.Format("[Login] Operator={0} ({1}), R1={2}, R2={3}, R3={4}, R6={5}, para={6}, terminal_type={7}, v={8}, UserSuffix='{9}', EffectiveUser='{10}'",
+                config.OperatorKey,
+                AppConfig.GetOperatorDisplayName(config.OperatorKey),
+                config.R1, config.R2, config.R3, config.R6, config.Para, config.TerminalType, config.Version,
+                config.UserSuffix ?? "",
+                loginUser));
+            DebugLog.WriteLine("[Login] GET " + DebugLog.RedactUrl(url));
 
+            Stopwatch sw = Stopwatch.StartNew();
             try
             {
                 using (HttpClient client = CreateHttpClient(config.RequestTimeoutSeconds))
                 {
                     HttpResponseMessage response = await client.GetAsync(url, ct).ConfigureAwait(false);
                     byte[] raw = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                    sw.Stop();
                     string body = DecodeResponseBytes(raw);
+                    string loc = response.Headers.Location != null ? response.Headers.Location.ToString() : "";
+                    DebugLog.WriteLine(string.Format("[Login] HTTP {0} ({1} ms) Location='{2}' Bytes={3}",
+                        (int)response.StatusCode, sw.ElapsedMilliseconds, loc, raw.Length));
+                    DebugLog.WriteBlock("Login_RAW", body);
 
                     string code = ExtractGroup(ResultRegex, body);
                     string msga = ExtractGroup(MsgaRegex, body);
                     string retCode = ExtractGroup(RetCodeRegex, body);
+                    DebugLog.WriteLine(string.Format("[Login] Parsed result='{0}' msga='{1}' ret_code='{2}'",
+                        code, msga, retCode));
 
                     if (code == "1")
                     {
@@ -294,12 +327,16 @@ namespace CampusAutoLogin
             }
             catch (OperationCanceledException)
             {
+                sw.Stop();
+                DebugLog.WriteLine(string.Format("[Login] TIMEOUT ({0} ms)", sw.ElapsedMilliseconds));
                 result.Success = false;
                 result.Message = "登录请求超时，请确认网线或校园网 Wi-Fi 已连接";
                 return result;
             }
             catch (Exception ex)
             {
+                sw.Stop();
+                DebugLog.WriteLine(string.Format("[Login] EXCEPTION ({0} ms): {1}", sw.ElapsedMilliseconds, ex.ToString()));
                 result.Success = false;
                 result.Message = "登录失败：" + SimplifyError(ex);
                 return result;
@@ -318,13 +355,20 @@ namespace CampusAutoLogin
                 Uri.EscapeDataString(config.JsVersion ?? "4.2.1"),
                 Uri.EscapeDataString(config.Version ?? "4822"));
 
+            DebugLog.WriteSection("LOGOUT ATTEMPT");
+            DebugLog.WriteLine("[Logout] GET " + url);
+            Stopwatch sw = Stopwatch.StartNew();
             try
             {
                 using (HttpClient client = CreateHttpClient(config.RequestTimeoutSeconds))
                 {
                     HttpResponseMessage response = await client.GetAsync(url, ct).ConfigureAwait(false);
                     byte[] raw = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                    sw.Stop();
                     string body = DecodeResponseBytes(raw);
+                    DebugLog.WriteLine(string.Format("[Logout] HTTP {0} ({1} ms) Bytes={2}",
+                        (int)response.StatusCode, sw.ElapsedMilliseconds, raw.Length));
+                    DebugLog.WriteBlock("Logout_RAW", body);
                     string code = ExtractGroup(ResultRegex, body);
 
                     await Task.Delay(500, ct).ConfigureAwait(false);
@@ -350,12 +394,16 @@ namespace CampusAutoLogin
             }
             catch (OperationCanceledException)
             {
+                sw.Stop();
+                DebugLog.WriteLine(string.Format("[Logout] TIMEOUT ({0} ms)", sw.ElapsedMilliseconds));
                 result.Success = false;
                 result.Message = "注销请求超时，请检查校园网连接";
                 return result;
             }
             catch (Exception ex)
             {
+                sw.Stop();
+                DebugLog.WriteLine(string.Format("[Logout] EXCEPTION ({0} ms): {1}", sw.ElapsedMilliseconds, ex.ToString()));
                 result.Success = false;
                 result.Message = "注销失败：" + SimplifyError(ex);
                 return result;

@@ -11,7 +11,7 @@ namespace CampusAutoLogin
     {
         public const string AppName = "校园网自动登录";
         public const string EnglishName = "CampusAutoLogin";
-        public const string CurrentVersion = "1.1.0";
+        public const string CurrentVersion = "1.1.1";
         public const string SchoolName = "桂林航天工业学院（GUAT）";
         public const string RepoUrl = "https://github.com/LetLikeCC/CampusAutoLogin";
         public const string ReleasesUrl = "https://github.com/LetLikeCC/CampusAutoLogin/releases";

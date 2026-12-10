@@ -55,15 +55,15 @@ namespace CampusAutoLogin
             Assert(cfg.R3 == "0" && cfg.R6 == "1" && cfg.TerminalType == "2", "campus profile mismatch");
             cfg.ApplyOperator("telecom");
             Assert(cfg.R3 == "1" && cfg.R6 == "0" && cfg.TerminalType == "1", "telecom profile mismatch");
-            cfg.ApplyOperator("mobile");
-            Assert(cfg.R3 == "2" && cfg.R6 == "0" && cfg.TerminalType == "1", "mobile profile mismatch");
             cfg.ApplyOperator("unicom");
-            Assert(cfg.R3 == "3" && cfg.R6 == "0" && cfg.TerminalType == "1", "unicom profile mismatch");
+            Assert(cfg.R3 == "2" && cfg.R6 == "0" && cfg.TerminalType == "1", "unicom profile mismatch");
+            cfg.ApplyOperator("mobile");
+            Assert(cfg.R3 == "3" && cfg.R6 == "0" && cfg.TerminalType == "1", "mobile profile mismatch");
             cfg.ApplyOperator("broadnet");
             Assert(cfg.R3 == "4" && cfg.R6 == "0" && cfg.TerminalType == "1" && cfg.Version == "6780", "broadnet profile mismatch");
 
-            // 3. 测试模拟 Dr.COM 门户全流程（以 mobile R3=2 为例）
-            cfg.ApplyOperator("mobile");
+            // 3. 测试模拟 Dr.COM 门户全流程（以 unicom R3=2 为例）
+            cfg.ApplyOperator("unicom");
             cfg.PortalHost = host;
             cfg.RequestTimeoutSeconds = 5;
 
@@ -94,18 +94,18 @@ namespace CampusAutoLogin
             Assert(st2.State == PortalState.Offline, "State after logout should be Offline");
 
             // 4. 测试版本更新解析与比较逻辑
-            Assert(UpdateChecker.IsNewerVersion("v1.2.0", "1.1.0"), "v1.2.0 should be newer than 1.1.0");
-            Assert(!UpdateChecker.IsNewerVersion("v1.1.0", "1.1.0"), "v1.1.0 should not be newer than 1.1.0");
-            Assert(!UpdateChecker.IsNewerVersion("v1.0.0", "1.1.0"), "v1.0.0 should not be newer than 1.1.0");
+            Assert(UpdateChecker.IsNewerVersion("v1.2.0", "1.1.1"), "v1.2.0 should be newer than 1.1.1");
+            Assert(!UpdateChecker.IsNewerVersion("v1.1.1", "1.1.1"), "v1.1.1 should not be newer than 1.1.1");
+            Assert(!UpdateChecker.IsNewerVersion("v1.1.0", "1.1.1"), "v1.1.0 should not be newer than 1.1.1");
 
             UpdateCheckResult u1 = UpdateChecker.ParseReleaseJson(
                 "{\"tag_name\":\"v1.2.0\",\"html_url\":\"https://github.com/LetLikeCC/CampusAutoLogin/releases/tag/v1.2.0\"}",
-                "1.1.0");
+                "1.1.1");
             Assert(u1.Success && u1.HasUpdate && u1.LatestVersion == "v1.2.0", "Update parse (newer) failed");
 
             UpdateCheckResult u2 = UpdateChecker.ParseReleaseJson(
-                "{\"tag_name\":\"v1.1.0\",\"html_url\":\"https://github.com/LetLikeCC/CampusAutoLogin/releases/tag/v1.1.0\"}",
-                "1.1.0");
+                "{\"tag_name\":\"v1.1.1\",\"html_url\":\"https://github.com/LetLikeCC/CampusAutoLogin/releases/tag/v1.1.1\"}",
+                "1.1.1");
             Assert(u2.Success && !u2.HasUpdate, "Update parse (same) failed");
         }
     }
